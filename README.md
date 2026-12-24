@@ -1,4 +1,14 @@
-# Embedded-TLS
+# AimDB embedded TLS backports
+
+AimDB maintains this temporary fork of [embedded-tls 0.19.0](https://github.com/embassy-rs/embedded-tls/commit/865e1fd983c583228e3bbeb9f4996f1abc454ca3) for its embedded MQTT client. The default branch, `aimdb-0.19`, carries the security backports. AimDB plans to return to upstream once a compatible release includes the fixes.
+
+- [Published crate](https://crates.io/crates/aimdb-embedded-tls/0.19.1)
+- [Backported source](https://github.com/aimdb-dev/embedded-tls/tree/aimdb-embedded-tls-v0.19.1)
+- [Original publication commit in AimDB](https://github.com/aimdb-dev/aimdb/tree/22c843932d9d2ea7035192b45701f7135a2c1caf/vendor/embedded-tls)
+
+The MQTT connector handles certificate verification with rustls-webpki. See the [changelog](CHANGELOG.md) for the changes in the transport itself.
+
+## Upstream README
 
 [![CI](https://github.com/drogue-iot/embedded-tls/actions/workflows/ci.yaml/badge.svg)](https://github.com/drogue-iot/embedded-tls/actions/workflows/ci.yaml)
 [![crates.io](https://img.shields.io/crates/v/embedded-tls.svg)](https://crates.io/crates/embedded-tls)
