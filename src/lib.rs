@@ -73,7 +73,7 @@ mod record;
 mod record_reader;
 mod write_buffer;
 
-pub use config::UnsecureProvider;
+pub use config::{StatelessSigner, UnsecureProvider};
 pub use extensions::extension_data::signature_algorithms::SignatureScheme;
 pub use handshake::certificate::{CertificateEntryRef, CertificateRef};
 pub use handshake::certificate_verify::{CertificateVerify, CertificateVerifyRef};

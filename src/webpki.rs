@@ -1,3 +1,6 @@
+#[cfg(feature = "defmt")]
+use defmt::Debug2Format as debug_error;
+
 use crate::TlsError;
 use crate::config::{Certificate, TlsCipherSuite, TlsClock, TlsVerifier};
 use crate::extensions::extension_data::signature_algorithms::SignatureScheme;
@@ -197,7 +200,7 @@ fn verify_signature(
         // TODO: Support intermediates...
         if let CertificateEntryRef::X509(certificate) = certificate.entries[0] {
             let cert = webpki::EndEntityCert::try_from(certificate).map_err(|e| {
-                warn!("Error loading cert: {:?}", e);
+                warn!("Error loading cert: {:?}", debug_error(&e));
                 TlsError::DecodeError
             })?;
 
@@ -205,14 +208,14 @@ fn verify_signature(
                 "Verifying with signature scheme {:?}",
                 verify.signature_scheme
             );
-            info!("Signature: {:x?}", verify.signature);
+            info!("Signature: {:?}", verify.signature);
             let pkisig = verify.signature_scheme.try_into()?;
             match cert.verify_signature(pkisig, message, verify.signature) {
                 Ok(()) => {
                     verified = true;
                 }
                 Err(e) => {
-                    info!("Error verifying signature: {:?}", e);
+                    info!("Error verifying signature: {:?}", debug_error(&e));
                 }
             }
         }
@@ -233,7 +236,7 @@ fn verify_certificate(
     let mut host_verified = false;
     if let Certificate::X509(ca) = ca {
         let trust = webpki::TrustAnchor::try_from_cert_der(ca).map_err(|e| {
-            warn!("Error loading CA: {:?}", e);
+            warn!("Error loading CA: {:?}", debug_error(&e));
             TlsError::DecodeError
         })?;
 
@@ -243,7 +246,7 @@ fn verify_certificate(
             // TODO: Support intermediates...
             if let CertificateEntryRef::X509(certificate) = certificate.entries[0] {
                 let cert = webpki::EndEntityCert::try_from(certificate).map_err(|e| {
-                    warn!("Error loading cert: {:?}", e);
+                    warn!("Error loading cert: {:?}", debug_error(&e));
                     TlsError::DecodeError
                 })?;
 
@@ -264,7 +267,7 @@ fn verify_certificate(
                 ) {
                     Ok(()) => verified = true,
                     Err(e) => {
-                        warn!("Error verifying certificate: {:?}", e);
+                        warn!("Error verifying certificate: {:?}", debug_error(&e));
                     }
                 }
 
@@ -273,11 +276,11 @@ fn verify_certificate(
                         Ok(subject) => match cert.verify_is_valid_for_subject_name(subject) {
                             Ok(()) => host_verified = true,
                             Err(e) => {
-                                warn!("Error verifying host: {:?}", e);
+                                warn!("Error verifying host: {:?}", debug_error(&e));
                             }
                         },
                         Err(e) => {
-                            warn!("Error verifying host: {:?}", e);
+                            warn!("Error verifying host: {:?}", debug_error(&e));
                         }
                     }
                 }
@@ -294,3 +297,6 @@ fn verify_certificate(
     }
     Ok(())
 }
+
+#[cfg(not(feature = "defmt"))]
+use core::convert::identity as debug_error;

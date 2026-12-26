@@ -1,7 +1,7 @@
-use ecdsa::elliptic_curve::SecretKey;
 use embedded_io_adapters::tokio_1::FromTokio;
 use embedded_tls::{Certificate, CryptoProvider, SignatureScheme};
 use p256::ecdsa::SigningKey;
+use p256::elliptic_curve::SecretKey;
 use rand::rngs::OsRng;
 use rand_core::CryptoRngCore;
 use rustls::server::AllowAnyAuthenticatedClient;
@@ -90,7 +90,7 @@ impl CryptoProvider for Provider<'_> {
             .map_err(|_| embedded_tls::TlsError::InvalidPrivateKey)?;
 
         Ok((
-            SigningKey::from(&secret_key),
+            embedded_tls::StatelessSigner(SigningKey::from(&secret_key)),
             SignatureScheme::EcdsaSecp256r1Sha256,
         ))
     }

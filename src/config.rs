@@ -9,10 +9,10 @@ pub use crate::handshake::certificate_verify::CertificateVerifyRef;
 use aes_gcm::{AeadInPlace, Aes128Gcm, Aes256Gcm, KeyInit};
 use digest::core_api::BlockSizeUser;
 use digest::{Digest, FixedOutput, OutputSizeUser, Reset};
-use ecdsa::elliptic_curve::SecretKey;
 use generic_array::ArrayLength;
 use heapless::Vec;
 use p256::ecdsa::SigningKey;
+use p256::elliptic_curve::SecretKey;
 use rand_core::CryptoRngCore;
 pub use sha2::{Sha256, Sha384};
 use typenum::{Sum, U10, U12, U16, U32};
@@ -197,8 +197,8 @@ impl<T: CryptoProvider> CryptoProvider for &mut T {
 
 pub struct NoSign;
 
-impl<S> signature::Signer<S> for NoSign {
-    fn try_sign(&self, _msg: &[u8]) -> Result<S, signature::Error> {
+impl<S> signature::SignerMut<S> for NoSign {
+    fn try_sign(&mut self, _msg: &[u8]) -> Result<S, signature::Error> {
         unimplemented!()
     }
 }
@@ -254,7 +254,7 @@ impl<CipherSuite: TlsCipherSuite, RNG: CryptoRngCore> CryptoProvider
             SecretKey::from_sec1_der(key_der).map_err(|_| TlsError::InvalidPrivateKey)?;
 
         Ok((
-            SigningKey::from(&secret_key),
+            StatelessSigner(SigningKey::from(&secret_key)),
             SignatureScheme::EcdsaSecp256r1Sha256,
         ))
     }
@@ -418,4 +418,13 @@ impl Default for TlsConfig<'_> {
 pub enum Certificate<D> {
     X509(D),
     RawPublicKey(D),
+}
+
+/// Adapt a signature 3 stateless signer to the mutable TLS provider interface.
+pub struct StatelessSigner<T>(pub T);
+
+impl<S, T: signature::Signer<S>> signature::SignerMut<S> for StatelessSigner<T> {
+    fn try_sign(&mut self, msg: &[u8]) -> Result<S, signature::Error> {
+        self.0.try_sign(msg)
+    }
 }
