@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Security
+
+- Update P-256 and P-384 to 0.14 and RSA to 0.10. Require crypto-bigint 0.7.6 or newer (RUSTSEC-2026-0387, RUSTSEC-2023-0071).
+- Providers now use signature 3. Wrap immutable signing keys in `StatelessSigner` to implement `SignerMut`. Board RNGs still use rand_core 0.6.
+
 ## aimdb-embedded-tls 0.19.1
 
 A fork of embedded-tls 0.19.0 for AimDB. Use embedded-tls once it releases these fixes.

@@ -2,9 +2,13 @@ use core::marker::PhantomData;
 
 use digest::{Digest, OutputSizeUser};
 use heapless::Vec;
-use p256::EncodedPoint;
+use p256::Sec1Point;
 use p256::ecdh::EphemeralSecret;
-use p256::elliptic_curve::rand_core::RngCore;
+use p256::elliptic_curve::{
+    Generate,
+    rand_core::{TryCryptoRng, TryRng},
+};
+use rand_core::{CryptoRngCore, RngCore};
 use typenum::Unsigned;
 
 use crate::TlsError;
@@ -23,6 +27,28 @@ use crate::extensions::messages::ClientHelloExtension;
 use crate::handshake::{LEGACY_VERSION, Random};
 use crate::key_schedule::{HashOutputSize, WriteKeySchedule};
 use crate::{CryptoProvider, buffer::CryptoBuffer};
+
+// Keep the rand_core 0.6 interface used by board RNGs. P-256 now uses 0.10.
+struct BoardRng<R>(R);
+
+impl<R: CryptoRngCore> TryRng for BoardRng<R> {
+    type Error = core::convert::Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        Ok(self.0.next_u32())
+    }
+
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        Ok(self.0.next_u64())
+    }
+
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
+        self.0.fill_bytes(dst);
+        Ok(())
+    }
+}
+
+impl<R: CryptoRngCore> TryCryptoRng for BoardRng<R> {}
 
 pub struct ClientHello<'config, CipherSuite>
 where
@@ -49,12 +75,12 @@ where
             config,
             random,
             cipher_suite: PhantomData,
-            secret: EphemeralSecret::random(&mut provider.rng()),
+            secret: EphemeralSecret::generate_from_rng(&mut BoardRng(provider.rng())),
         }
     }
 
     pub(crate) fn encode(&self, buf: &mut CryptoBuffer<'_>) -> Result<(), TlsError> {
-        let public_key = EncodedPoint::from(&self.secret.public_key());
+        let public_key = Sec1Point::from(&self.secret.public_key());
         let public_key = public_key.as_ref();
 
         buf.push_u16(LEGACY_VERSION)

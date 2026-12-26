@@ -1,12 +1,12 @@
 #![cfg(all(feature = "rustpki", feature = "rsa"))]
-use digest::FixedOutputReset;
 use embedded_io_adapters::tokio_1::FromTokio;
 use embedded_tls::pki::CertVerifier;
 use embedded_tls::{Aes128GcmSha256, CryptoProvider, SignatureScheme, TlsError, TlsVerifier};
-use rand_core::{CryptoRngCore, OsRng};
+use rand_core::OsRng;
 use rsa::pkcs8::DecodePrivateKey;
 use rustls::server::AllowAnyAnonymousOrAuthenticatedClient;
-use sha2::{Digest, Sha256};
+use sha2_rsa::digest::FixedOutputReset;
+use sha2_rsa::{Digest, Sha256};
 use signature::RandomizedSigner;
 use signature::SignerMut;
 use std::net::SocketAddr;
@@ -19,12 +19,12 @@ static LOG_INIT: Once = Once::new();
 static INIT: Once = Once::new();
 static mut ADDR: Option<SocketAddr> = None;
 
-struct RsaPssSigningKey<D: Digest, R: CryptoRngCore> {
+struct RsaPssSigningKey<D: Digest, R: rand10::CryptoRng> {
     rng: R,
     key: rsa::pss::SigningKey<D>,
 }
 
-impl<D: Digest + FixedOutputReset, R: CryptoRngCore> SignerMut<Box<[u8]>>
+impl<D: Digest + FixedOutputReset, R: rand10::CryptoRng> SignerMut<Box<[u8]>>
     for RsaPssSigningKey<D, R>
 {
     fn try_sign(&mut self, msg: &[u8]) -> Result<Box<[u8]>, rsa::signature::Error> {
@@ -55,9 +55,9 @@ impl CryptoProvider for RustPkiProvider<'_> {
     fn signer(&mut self) -> Result<(impl SignerMut<Self::Signature>, SignatureScheme), TlsError> {
         let key_der = self.priv_key.ok_or(TlsError::InvalidPrivateKey)?;
         let private_key =
-            rsa::RsaPrivateKey::from_pkcs8_der(key_der).map_err(|_| TlsError::InvalidPrivateKey)?;
+            rsa::PrivateKey::from_pkcs8_der(key_der).map_err(|_| TlsError::InvalidPrivateKey)?;
         let signer = RsaPssSigningKey {
-            rng: &mut self.rng,
+            rng: rand10::rng(),
             key: rsa::pss::SigningKey::<Sha256>::new(private_key),
         };
 

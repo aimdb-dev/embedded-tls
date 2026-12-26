@@ -43,7 +43,7 @@ impl CryptoProvider for RustPkiProvider<'_> {
             SecretKey::from_sec1_der(key_der).map_err(|_| TlsError::InvalidPrivateKey)?;
 
         Ok((
-            SigningKey::from(&secret_key),
+            embedded_tls::StatelessSigner(SigningKey::from(&secret_key)),
             SignatureScheme::EcdsaSecp256r1Sha256,
         ))
     }
